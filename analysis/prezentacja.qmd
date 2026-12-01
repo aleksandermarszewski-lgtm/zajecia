@@ -1,0 +1,230 @@
+---
+title: "Plamy na Słońcu"
+subtitle: "300 lat obserwacji aktywności słonecznej w danych R"
+author: "Aleksander Marszewski"
+date: today
+format:
+  revealjs:
+    theme: simple
+    slide-number: true
+execute:
+  echo: false
+bibliography: references.bib
+---
+
+```{r}
+#| include: false
+library(dplyr)
+library(ggplot2)
+library(kableExtra)
+library(plotly)
+
+roczne <- data.frame(
+  rok   = as.numeric(time(sunspot.year)),
+  plamy = as.numeric(sunspot.year)
+)
+miesieczne <- data.frame(
+  data  = as.numeric(time(sunspot.month)),
+  plamy = as.numeric(sunspot.month)
+)
+```
+
+## O danych
+
+- `sunspot.year` — średnia roczna liczba plam słonecznych, `r nrow(roczne)` obserwacji (`r min(roczne$rok)`–`r max(roczne$rok)`)
+- `sunspot.month` — średnia miesięczna liczba plam, `r nrow(miesieczne)` obserwacji
+- `MASS::galaxies` — prędkości `r length(MASS::galaxies)` galaktyk
+- Wszystkie zbiory są dostępne w R bez pobierania danych [@rcore2026]
+
+## Czym są plamy słoneczne?
+
+- Ciemniejsze, chłodniejsze obszary na powierzchni Słońca
+- Powstają tam, gdzie silne pole magnetyczne hamuje przepływ ciepła
+- Ich liczba rośnie i maleje w cyklu trwającym średnio ok. 11 lat [@hathaway2015]
+
+::: {.callout-note title="Ciekawostka"}
+Liczenie plam to najdłuższa nieprzerwana seria pomiarów w naukach przyrodniczych [@clette2014].
+:::
+
+## Słońce dziś
+
+::: columns
+::: {.column width="40%"}
+![Słońce 1 grudnia 2026 (NASA/SDO)](fig/sun_sdo.jpg)
+:::
+
+::: {.column width="60%"}
+- Zdjęcie w świetle widzialnym z sondy SDO
+- Widoczne ciemne punkty to plamy słoneczne
+- Plamy występują zwykle w grupach
+:::
+:::
+
+## Zbiory danych
+
+Zbiór | Okres | Częstotliwość
+------------------ | ------------- | -------------
+sunspot.year | 1700–1988 | roczna
+sunspot.month | 1749–2013 | miesięczna
+MASS::galaxies | — | pojedynczy pomiar
+
+## Pierwsze lata obserwacji
+
+```{r}
+head(roczne, 8) %>%
+  kbl(caption = "Liczba plam w latach 1700–1707") %>%
+  kable_paper(c("striped", "hover"))
+```
+
+## Statystyki według stuleci
+
+```{r}
+miesieczne %>%
+  mutate(stulecie = floor(data / 100) + 1) %>%
+  group_by(stulecie) %>%
+  summarise(
+    srednia = round(mean(plamy), 1),
+    mediana = median(plamy),
+    maksimum = max(plamy)
+  ) %>%
+  kbl(caption = "Miesięczna liczba plam w kolejnych stuleciach") %>%
+  kable_classic(full_width = F)
+```
+
+## Wykres podstawowy
+
+```{r}
+plot(sunspot.year, xlab = "Rok", ylab = "Liczba plam")
+```
+
+## 300 lat aktywności Słońca
+
+```{r}
+ggplot(roczne, aes(rok, plamy)) +
+  geom_line(color = "orange") +
+  labs(x = "Rok", y = "Średnia roczna liczba plam") +
+  theme_minimal()
+```
+
+Średnia roczna liczba plam: `r round(mean(roczne$plamy), 1)`.
+
+## Najaktywniejsze lata
+
+```{r}
+roczne %>%
+  arrange(desc(plamy)) %>%
+  head(5) %>%
+  kbl(caption = "Pięć lat z największą liczbą plam") %>%
+  kable_paper(c("striped", "hover"), full_width = F)
+```
+
+## Cykl jedenastoletni
+
+```{r}
+roczne %>%
+  filter(rok >= 1900) %>%
+  ggplot(aes(rok, plamy)) +
+  geom_line(color = "orange") +
+  geom_point(color = "orange") +
+  labs(x = "Rok", y = "Liczba plam") +
+  theme_minimal()
+```
+
+W XX wieku widać ok. 9 pełnych cykli aktywności.
+
+## Minima aktywności
+
+```{r}
+roczne %>%
+  filter(rok >= 1780, rok <= 1840) %>%
+  ggplot(aes(rok, plamy)) +
+  geom_line(color = "steelblue") +
+  geom_point(color = "steelblue") +
+  labs(x = "Rok", y = "Liczba plam") +
+  theme_minimal()
+```
+
+::: {.callout-important title="Minimum Daltona"}
+W latach ok. 1790–1830 aktywność była wyraźnie niższa. Jeszcze spokojniej było w latach 1645–1715 — w minimum Maundera [@eddy1976].
+:::
+
+## Dane miesięczne
+
+```{r}
+ggplot(miesieczne, aes(data, plamy)) +
+  geom_line(color = "orange") +
+  labs(x = "Rok", y = "Miesięczna liczba plam") +
+  theme_minimal()
+```
+
+## Rozkład liczby plam
+
+```{r}
+ggplot(miesieczne, aes(plamy)) +
+  geom_histogram(bins = 40, fill = "orange") +
+  labs(x = "Miesięczna liczba plam", y = "Liczba miesięcy") +
+  theme_minimal()
+```
+
+Mediana: `r median(miesieczne$plamy)`, średnia: `r round(mean(miesieczne$plamy), 1)` — rozkład jest prawoskośny.
+
+## Aktywność w kolejnych stuleciach
+
+```{r}
+miesieczne %>%
+  mutate(stulecie = factor(floor(data / 100) + 1)) %>%
+  ggplot(aes(stulecie, plamy, fill = stulecie)) +
+  geom_boxplot() +
+  labs(x = "Stulecie", y = "Miesięczna liczba plam") +
+  theme_minimal()
+```
+
+## Wykres interaktywny
+
+```{r}
+plot_ly(miesieczne,
+        x = ~data,
+        y = ~plamy,
+        type = "scatter",
+        mode = "lines")
+```
+
+## Spojrzenie dalej: galaktyki
+
+::: columns
+::: {.column width="60%"}
+```{r}
+ggplot(data.frame(predkosc = MASS::galaxies), aes(predkosc)) +
+  geom_histogram(bins = 25, fill = "steelblue") +
+  labs(x = "Prędkość [km/s]", y = "Liczba galaktyk") +
+  theme_minimal()
+```
+:::
+
+::: {.column width="40%"}
+- 82 galaktyki w gwiazdozbiorze Korony Północnej
+- Grupy prędkości to supergromady galaktyk [@roeder1990]
+:::
+:::
+
+## Słowo od Galileusza
+
+> „Filozofia zapisana jest w tej wielkiej księdze, która stale leży otwarta przed naszymi oczami (mówię o wszechświecie)…”
+
+Galileusz, *Il Saggiatore* [@galilei1623] — jeden z pierwszych obserwatorów plam słonecznych przez teleskop.
+
+## Wnioski
+
+::: {.callout-note title="Cykl"}
+Liczba plam zmienia się cyklicznie, średnio co ok. 11 lat.
+:::
+
+::: {.callout-tip title="Narzędzia"}
+Wystarczą wbudowane dane R oraz pakiety ggplot2, kableExtra i plotly.
+:::
+
+::: {.callout-warning title="Uwaga"}
+Wysokość maksimów bardzo się różni między cyklami — trudno ją przewidzieć.
+:::
+
+# Literatura

@@ -14,7 +14,7 @@ navbar:
   - text: Pingwiny
     href: palmer_penguins_cwiczenia.html
   - text: Prezentacja
-    href: Prezentacja.html
+    href: prezentacja.html
 output:
   workflowr::wflow_html:
     toc: yes

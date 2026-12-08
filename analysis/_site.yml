@@ -22,4 +22,5 @@ output:
     theme: cosmo
     highlight: textmate
 
+# wflow_build(republish = TRUE)
 # wflow_publish(all = TRUE, republish = TRUE)
